@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rewards Zone - User</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+<style>
+body { font-family: 'Inter', sans-serif; background: linear-gradient(135deg,#667eea,#764ba2); margin:0; padding:0; min-height:100vh;}
+.container{max-width:900px;margin:auto;padding:1rem;}
+.card{background:rgba(255,255,255,0.9);border-radius:1rem;padding:1.5rem;margin-bottom:1rem;}
+.btn{padding:0.75rem 1.5rem;border-radius:0.5rem;font-weight:600;cursor:pointer;text-align:center;}
+.btn-primary{background:#3b82f6;color:white;}
+.btn-success{background:#22c55e;color:white;}
+.hidden{display:none !important;}
+</style>
+</head>
+<body>
+<div class="container">
+    <div class="card">
+        <h1 class="text-2xl font-bold text-center mb-4">Rewards Zone</h1>
+        <p class="text-center mb-2">Balance: ₹<span id="balance">0</span></p>
+        <p class="text-center mb-2">Tasks Completed: <span id="completed">0</span></p>
+        <button id="daily-btn" class="btn btn-success w-full mb-4">Claim Daily ₹50</button>
+    </div>
+
+    <div class="card">
+        <h2 class="text-xl font-bold mb-2">Tasks</h2>
+        <div id="tasks-list"></div>
+    </div>
+
+    <div class="card">
+        <label class="block mb-2">Enter UPI ID</label>
+        <input type="text" id="upi" placeholder="example@paytm" class="w-full px-3 py-2 mb-2 border rounded">
+        <button id="withdraw-btn" class="btn btn-primary w-full" disabled>Withdraw</button>
+    </div>
+</div>
+
+<script>
+let userData = JSON.parse(localStorage.getItem('rz_user')) || {
+    balance:0, completed:0, upi:'', tasksCompleted:{}, dailyClaimed:false, withdrawals:[]
+};
+
+// Load Tasks
+let tasks = JSON.parse(localStorage.getItem('rz_tasks')) || {};
+
+function renderTasks(){
+    const list = document.getElementById('tasks-list');
+    list.innerHTML='';
+    Object.keys(tasks).forEach(key=>{
+        const done = userData.tasksCompleted[key] ? true : false;
+        const div = document.createElement('div');
+        div.className='mb-2 p-2 bg-blue-50 rounded flex justify-between items-center';
+        div.innerHTML=`<span>${tasks[key].name}</span><button class="btn btn-success">${done?'Done':'Open'}</button>`;
+        div.querySelector('button').addEventListener('click', ()=>{
+            if(!done){
+                window.open(tasks[key].link,'_blank');
+                userData.tasksCompleted[key]=true;
+                userData.balance += tasks[key].amount;
+                userData.completed += 1;
+                saveData();
+                renderTasks();
+                updateUI();
+            }
+        });
+        list.appendChild(div);
+    });
+}
+
+function updateUI(){
+    document.getElementById('balance').textContent = userData.balance;
+    document.getElementById('completed').textContent = userData.completed;
+    document.getElementById('upi').value = userData.upi;
+    document.getElementById('withdraw-btn').disabled = !(userData.balance>=100 && userData.upi);
+}
+
+function saveData(){
+    localStorage.setItem('rz_user',JSON.stringify(userData));
+}
+
+// Daily Bonus
+document.getElementById('daily-btn').addEventListener('click', ()=>{
+    if(!userData.dailyClaimed){
+        userData.balance +=50;
+        userData.dailyClaimed=true;
+        saveData();
+        updateUI();
+        alert('Daily ₹50 claimed!');
+    } else { alert('Already claimed today'); }
+});
+
+// UPI input
+document.getElementById('upi').addEventListener('input',(e)=>{
+    userData.upi = e.target.value;
+    saveData();
+    updateUI();
+});
+
+// Withdraw
+document.getElementById('withdraw-btn').addEventListener('click', ()=>{
+    const amount = userData.balance;
+    const upi = userData.upi;
+    userData.withdrawals.push({amount,upi,status:'Pending',time:Date.now()});
+    userData.balance=0;
+    saveData();
+    updateUI();
+    alert('Withdrawal request sent!');
+});
+
+// Initial Render
+renderTasks();
+updateUI();
+</script>
+</body>
+                                                </html>
